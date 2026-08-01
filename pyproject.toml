@@ -1,0 +1,92 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "finetune-serve-llm"
+version = "0.1.0"
+description = "End-to-End LLMOps: Fine-tune, Align, Quantize, and Serve open-source LLMs with an OpenAI-compatible API Gateway"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [
+    {name = "LLMOps Team", email = "engineering@example.com"}
+]
+keywords = [
+    "llm",
+    "fine-tuning",
+    "qlora",
+    "dpo",
+    "vllm",
+    "fastapi",
+    "openai-compatible",
+    "quantization",
+    "mlops",
+    "llmops"
+]
+dependencies = [
+    "fastapi>=0.110.0",
+    "uvicorn[standard]>=0.28.0",
+    "pydantic>=2.6.0",
+    "httpx>=0.27.0",
+    "requests>=2.31.0",
+    "python-dotenv>=1.0.0",
+    "pyyaml>=6.0.1",
+    "prometheus-client>=0.20.0",
+    "redis>=5.0.0",
+]
+
+[project.optional-dependencies]
+train = [
+    "torch>=2.2.0",
+    "transformers>=4.40.0",
+    "peft>=0.10.0",
+    "trl>=0.8.0",
+    "datasets>=2.18.0",
+    "accelerate>=0.29.0",
+    "bitsandbytes>=0.43.0",
+    "wandb>=0.16.0",
+    "scipy>=1.12.0",
+]
+eval = [
+    "evaluate>=0.4.1",
+    "rouge-score>=0.1.2",
+    "nltk>=3.8.1",
+    "scikit-learn>=1.4.0",
+]
+quantize = [
+    "autoawq>=0.2.4",
+]
+test = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
+    "locust>=2.24.0",
+    "ruff>=0.3.0",
+]
+demo = [
+    "gradio>=4.20.0",
+]
+all = [
+    "finetune-serve-llm[train,eval,quantize,test,demo]"
+]
+
+[project.scripts]
+llm-gateway = "src.serve.gateway.main:run_server"
+llm-mock = "src.serve.mock_engine:run_mock"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+exclude = [".venv", "outputs", "wandb"]
