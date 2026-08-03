@@ -1,0 +1,37 @@
+# Core Serving & Gateway
+fastapi>=0.110.0
+uvicorn[standard]>=0.28.0
+pydantic>=2.6.0
+httpx>=0.27.0
+requests>=2.31.0
+python-dotenv>=1.0.0
+pyyaml>=6.0.1
+prometheus-client>=0.20.0
+redis>=5.0.0
+
+# Testing & Quality
+pytest>=8.0.0
+pytest-asyncio>=0.23.0
+locust>=2.24.0
+
+# Training & Alignment (installed on GPU/training nodes)
+# torch>=2.2.0
+# transformers>=4.40.0
+# peft>=0.10.0
+# trl>=0.8.0
+# datasets>=2.18.0
+# accelerate>=0.29.0
+# bitsandbytes>=0.43.0
+# wandb>=0.16.0
+# scipy>=1.12.0
+
+# Evaluation & Metrics
+# evaluate>=0.4.1
+# rouge-score>=0.1.2
+# scikit-learn>=1.4.0
+
+# Quantization
+# autoawq>=0.2.4
+
+# Demo UI
+# gradio>=4.20.0
