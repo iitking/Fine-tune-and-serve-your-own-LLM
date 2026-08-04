@@ -1,0 +1,38 @@
+dataset:
+  name: "structured-extract-llm"
+  domain: "structured_extraction_and_reasoning"
+  raw_dir: "data/raw"
+  synthetic_dir: "data/synthetic"
+  processed_dir: "data/processed"
+
+synthetic:
+  generator: "teacher_llm" # options: "teacher_llm", "offline_mock"
+  num_samples: 1000
+  teacher_model: "gpt-4o-mini"
+  temperature: 0.8
+  topics:
+    - "user_profile_extraction"
+    - "financial_transaction_audit"
+    - "e_commerce_order_processing"
+    - "medical_appointment_triage"
+    - "sql_query_synthesis"
+    - "system_log_incident_parsing"
+
+cleaning:
+  min_prompt_length_chars: 15
+  max_prompt_length_chars: 4096
+  min_response_length_chars: 10
+  max_response_length_chars: 4096
+  deduplication:
+    exact_hash: true
+    minhash_threshold: 0.85 # Jaccard similarity threshold for near-duplicates
+    num_perm: 64
+  pii_removal: true
+  strip_html: true
+
+split:
+  train_ratio: 0.80
+  val_ratio: 0.10
+  test_ratio: 0.10
+  random_seed: 42
+  chat_template: "chatml" # "chatml", "llama3", or "qwen"
