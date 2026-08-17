@@ -1,0 +1,7 @@
+{
+  "num_samples": 50,
+  "json_validity_rate_pct": 100.0,
+  "key_accuracy_pct": 32.0,
+  "exact_match_pct": 0.0,
+  "avg_latency_ms": 0.01
+}
