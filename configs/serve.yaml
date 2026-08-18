@@ -1,0 +1,38 @@
+server:
+  host: "0.0.0.0"
+  port: 8080
+  workers: 1
+  timeout_seconds: 60.0
+
+upstream:
+  # Points to vLLM, TGI, or local mock inference engine
+  url: "http://localhost:8000"
+  model_name: "my-llm"
+  connect_timeout: 5.0
+  read_timeout: 120.0
+
+auth:
+  enabled: true
+  valid_keys:
+    - "sk-prod-supersecretkey123"
+    - "sk-demo-key456"
+  admin_key: "adm-masterkey999"
+
+rate_limit:
+  enabled: true
+  requests_per_minute: 60
+  burst_limit: 10
+
+cache:
+  enabled: true
+  ttl_seconds: 3600 # 1 hour TTL
+  max_entries: 10000
+
+redis:
+  url: "redis://localhost:6379/0"
+  enabled: false # set true to use Redis for rate limiting and cache
+
+monitoring:
+  prometheus_metrics_enabled: true
+  metrics_path: "/metrics"
+  log_requests: true
