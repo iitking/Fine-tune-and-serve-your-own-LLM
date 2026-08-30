@@ -1,0 +1,48 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout Repository
+      uses: actions/checkout@v4
+
+    - name: Set up Python 3.12
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+        cache: "pip"
+
+    - name: Install Dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install ruff pytest pytest-asyncio
+
+    - name: Lint Code with Ruff
+      run: |
+        ruff check src/ tests/
+
+    - name: Run Data Pipeline Verification
+      run: |
+        python -m src.data.synthetic_gen --samples 50
+        python -m src.data.clean_dedup
+        python -m src.data.format_chat
+
+    - name: Execute PyTest Suite
+      run: |
+        pytest -v tests/
+
+    - name: Smoke Test Training & Eval Scripts
+      run: |
+        python -m src.train.sft --dry-run
+        python -m src.train.dpo --dry-run
+        python -m src.train.merge_adapter
+        python -m src.eval.compare_models
