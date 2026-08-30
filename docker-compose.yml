@@ -1,0 +1,97 @@
+version: '3.8'
+
+services:
+  # Upstream vLLM High-Throughput Inference Engine
+  vllm:
+    image: vllm/vllm-openai:latest
+    container_name: llm_inference_vllm
+    command: >
+      --model /models/merged-v1
+      --served-model-name my-llm
+      --max-model-len 4096
+      --gpu-memory-utilization 0.90
+      --enable-prefix-caching
+      --port 8000
+    volumes:
+      - ./outputs:/models
+    ports:
+      - "8000:8000"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    restart: unless-stopped
+
+  # Production API Gateway (FastAPI with Auth, Rate-Limit, Caching, SSE Streaming)
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile.gateway
+    container_name: llm_api_gateway
+    ports:
+      - "8080:8080"
+    environment:
+      - VLLM_UPSTREAM_URL=http://vllm:8000
+      - SERVED_MODEL_NAME=my-llm
+      - REDIS_URL=redis://redis:6379/0
+      - AUTH_ENABLED=true
+      - VALID_API_KEYS=sk-prod-supersecretkey123,sk-demo-key456
+      - ADMIN_API_KEY=adm-masterkey999
+      - RATE_LIMIT_ENABLED=true
+      - RATE_LIMIT_PER_MINUTE=60
+      - CACHE_ENABLED=true
+      - CACHE_TTL_SECONDS=3600
+    depends_on:
+      - redis
+    restart: unless-stopped
+
+  # Distributed Cache and Rate Limiting Store
+  redis:
+    image: redis:7-alpine
+    container_name: llm_cache_redis
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+
+  # Prometheus Telemetry Collector
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: llm_prometheus
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    restart: unless-stopped
+
+  # Grafana Dashboard UI
+  grafana:
+    image: grafana/grafana:latest
+    container_name: llm_grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - ./monitoring/grafana_dashboards:/var/lib/grafana/dashboards
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+  # Interactive Web Chat Demo UI
+  demo:
+    build:
+      context: .
+      dockerfile: Dockerfile.demo
+    container_name: llm_demo_ui
+    ports:
+      - "7860:7860"
+    environment:
+      - GATEWAY_URL=http://gateway:8080
+      - API_KEY=sk-prod-supersecretkey123
+    depends_on:
+      - gateway
+    restart: unless-stopped
