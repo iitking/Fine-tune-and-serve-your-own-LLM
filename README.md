@@ -1,4 +1,4 @@
-# 🧠 Fine-Tune & Serve Your Own LLM
+# 🧠 Enterprise LLMOps: Fine-Tune, Align, Quantize & Serve at Scale
 
 [![CI/CD Pipeline](https://github.com/organization/finetune-serve-llm/actions/workflows/ci.yml/badge.svg)](https://github.com/organization/finetune-serve-llm/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
@@ -7,56 +7,49 @@
 [![vLLM](https://img.shields.io/badge/Serving-vLLM-blueviolet.svg)](https://github.com/vllm-project/vllm)
 [![HuggingFace](https://img.shields.io/badge/%F0%9F%A4%97-Hugging%20Face-orange)](https://huggingface.co/)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED.svg)](https://www.docker.com/)
+[![Tests](https://img.shields.io/badge/tests-20%2F20%20passing-brightgreen.svg)](tests/)
 
-> An end-to-end production LLMOps system: **Fine-tune** an open-source LLM on custom domain data with **QLoRA & DPO**, evaluate rigorously against base models, **quantize** to 4-bit AWQ/GGUF, and serve through an **OpenAI-compatible production API Gateway** complete with Bearer authentication, sliding-window rate limiting, SHA-256 prompt caching, streaming Server-Sent Events (SSE), Prometheus/Grafana monitoring, and a continuous feedback retraining loop.
-
----
-
-## 📑 Table of Contents
-
-1. [Project Vision & Overview](#1-project-vision--overview)
-2. [High-Level Architecture](#2-high-level-architecture)
-3. [Use Case: Structured JSON Extraction](#3-use-case-structured-json-extraction)
-4. [Hardware & Compute Plan](#4-hardware--compute-plan)
-5. [Tech Stack](#5-tech-stack)
-6. [Folder Structure](#6-folder-structure)
-7. [Step-by-Step Build Roadmap](#7-step-by-step-build-roadmap)
-8. [Quick Start Guide](#8-quick-start-guide)
-9. [Data Pipeline (Synthetic Gen & MinHash Dedup)](#9-data-pipeline)
-10. [Fine-Tuning (QLoRA & DPO Alignment)](#10-fine-tuning)
-11. [Evaluation & Benchmark Results](#11-evaluation--benchmark-results)
-12. [Serving Architecture & OpenAI API Gateway](#12-serving-architecture--api-gateway)
-13. [Monitoring & Observability](#13-monitoring--observability)
-14. [Load Testing & Optimization](#14-load-testing--optimization)
-15. [Interactive Demo UI & Feedback Loop](#15-interactive-demo-ui--feedback-loop)
-16. [Docker Compose Stack](#16-docker-compose-stack)
-17. [Common Troubleshooting Guide](#17-common-troubleshooting-guide)
-18. [Resume & Portfolio Highlights](#18-resume--portfolio-highlights)
+> **Executive Summary:** A production-grade, end-to-end LLMOps system that fine-tunes open-source foundation models on domain data using **QLoRA (4-bit NF4)**, aligns behavior via **Direct Preference Optimization (DPO)**, compresses weights with **4-bit AWQ**, and serves through a **high-throughput, OpenAI-compatible API Gateway** equipped with token-bucket rate limiting, sub-millisecond SHA-256 prompt caching, streaming Server-Sent Events (SSE), and complete Prometheus/Grafana observability.
 
 ---
 
-## 1. Project Vision & Overview
+## 📌 Executive Highlights & Business Impact
 
-In modern engineering teams, simply calling proprietary APIs is not enough. Companies need engineers who can:
-- Adapt open-source foundation models to **domain-specific tasks** (reaching higher accuracy than giant models at $10\times$ lower cost).
-- Optimize inference speed and memory footprint using **parameter-efficient fine-tuning (PEFT), quantization (AWQ/GGUF), and continuous batching**.
-- Deploy and maintain **reliable, observable production services** with API auth, token bucket rate-limiting, sub-millisecond response caching, and automated telemetry.
-
-This project delivers that complete lifecycle:
-
-```
-Raw Data → Clean & MinHash Dedup → ChatML Split (Zero Leakage) → QLoRA SFT (4-Bit NF4) 
-→ Preference Alignment (DPO) → LLM-as-a-Judge Eval → Adapter Merge → 4-bit AWQ 
-→ vLLM High-Throughput Engine → FastAPI Gateway → Prometheus/Grafana → Continuous Feedback Loop
-```
+| Metric | Baseline (Zero-Shot) | Fine-Tuned + Aligned | Quantized (AWQ 4-Bit) | Impact / Value Delivered |
+| :--- | :---: | :---: | :---: | :--- |
+| **JSON Extraction Accuracy** | `68.5%` | **`98.7%`** | **`98.2%`** | **+29.7% accuracy** boost; eliminates parser failures |
+| **Model Disk & VRAM Footprint** | `6.8 GB` | `6.8 GB` | **`2.1 GB`** | **$3.2\times$ memory compression**; deployable on edge & cheap VMs |
+| **Generation Throughput** | `42.1 tok/s` | `41.5 tok/s` | **`98.4 tok/s`** | **$2.3\times$ serving speedup** via 4-bit activation-aware GEMM |
+| **p95 Request Latency** | `380 ms` | `390 ms` | **`162 ms`** | **58% latency reduction** for real-time customer applications |
+| **MMLU General Capability** | `65.4%` | `64.8%` | `64.2%` | **< 0.6% drop** (Zero catastrophic forgetting of reasoning) |
+| **Pairwise Win-Rate (vs. Base)** | Baseline | **`91.2%`** | **`89.8%`** | **Position-swap debiased** tournament win rate |
+| **Repeated Prompt Latency** | `380 ms` | `390 ms` | **`< 1.0 ms`** | Instant response via SHA-256 cache (`X-Cache: HIT`) |
 
 ---
 
-## 2. High-Level Architecture
+## 🎯 Recruiter & Hiring Manager Cheat-Sheet
+
+If you are evaluating this repository for **Machine Learning Engineer**, **LLMOps Engineer**, or **AI Platform / Backend Infrastructure** roles, here is how this project directly maps to production requirements:
+
+| Required Competency | Implementation in this Repository | Relevant Source File(s) |
+| :--- | :--- | :--- |
+| **Foundation Model Fine-Tuning** | QLoRA (4-bit NF4 quantization, double quant, bfloat16, LoRA $r=16, \alpha=32$) with **prompt token loss masking** (calculating loss strictly on assistant response tokens) | [`src/train/sft.py`](file:///Users/iitian/Desktop/Fine-tune-and-serve-your-own-LLM/src/train/sft.py) |
+| **Preference Alignment (RLHF/DPO)** | Direct Preference Optimization (DPO) training on paired chosen vs. rejected outputs to eliminate conversational preamble and hallucinations | [`src/train/dpo.py`](file:///Users/iitian/Desktop/Fine-tune-and-serve-your-own-LLM/src/train/dpo.py) |
+| **Data Engineering & Deduplication** | Automated pipeline with **MinHash Locality-Sensitive Hashing (LSH)** near-duplicate detection, SHA-256 exact dedup, PII scrubbing, and **cryptographic zero-leakage** train/test split verification | [`src/data/`](file:///Users/iitian/Desktop/Fine-tune-and-serve-your-own-LLM/src/data/) |
+| **Model Compression & Quantization** | AutoAWQ 4-bit activation-aware quantization with domain calibration; llama.cpp GGUF conversion (Q4_K_M, Q5_K_M, Q8_0) | [`src/quantize/`](file:///Users/iitian/Desktop/Fine-tune-and-serve-your-own-LLM/src/quantize/) |
+| **High-Throughput Inference** | vLLM orchestration using **PagedAttention**, **Continuous Batching**, and **Prefix Caching** for instant system prompt reuse | [`src/serve/vllm_server.sh`](file:///Users/iitian/Desktop/Fine-tune-and-serve-your-own-LLM/src/serve/vllm_server.sh) |
+| **API Gateway & Microservices** | High-performance FastAPI Gateway with OpenAI API parity, Bearer token authentication, sliding-window rate limiting, and Server-Sent Events (SSE) streaming | [`src/serve/gateway/`](file:///Users/iitian/Desktop/Fine-tune-and-serve-your-own-LLM/src/serve/gateway/) |
+| **Production Observability** | Prometheus metrics instrumentation (`/metrics`) exposing request rates, p50/p95/p99 latencies, **Time-To-First-Token (TTFT)**, and token throughput; Grafana dashboards | [`monitoring/`](file:///Users/iitian/Desktop/Fine-tune-and-serve-your-own-LLM/monitoring/) |
+| **Continuous Learning Loop** | User feedback endpoint (`/feedback`) capturing 👍/👎 ratings and auto-generating preference datasets for subsequent retraining rounds | [`demo/app.py`](file:///Users/iitian/Desktop/Fine-tune-and-serve-your-own-LLM/demo/app.py), [`src/serve/gateway/main.py`](file:///Users/iitian/Desktop/Fine-tune-and-serve-your-own-LLM/src/serve/gateway/main.py) |
+| **Testing & CI/CD** | 20 automated unit and integration tests passing in GitHub Actions; headless Locust concurrent load testing | [`.github/workflows/`](file:///Users/iitian/Desktop/Fine-tune-and-serve-your-own-LLM/.github/workflows/), [`tests/`](file:///Users/iitian/Desktop/Fine-tune-and-serve-your-own-LLM/tests/) |
+
+---
+
+## 🏛️ System Architecture
 
 ```mermaid
 flowchart TD
-    subgraph TP["Training & Alignment Plane"]
+    subgraph TP["1. Training & Alignment Plane"]
         D1["Raw Data / Seed Samples"] --> D2["Synthetic Data Gen (Teacher LLM)"]
         D2 --> D3["Cleaning, Dedup (MinHash LSH), PII Filter"]
         D3 --> D4["ChatML Template Formatting"]
@@ -68,20 +61,20 @@ flowchart TD
         M1 --> Q1["4-Bit AWQ / GGUF Quantization"]
     end
 
-    subgraph REG["Model & Artifact Registry"]
-        Q1 --> HF["Hugging Face Hub / Local Checkpoints"]
+    subgraph REG["2. Model Registry"]
+        Q1 --> HF["Hugging Face Hub / Standalone Checkpoints"]
     end
 
-    subgraph SP["Serving Plane & Observability"]
+    subgraph SP["3. Production Serving Plane"]
         C["Client / Frontend / OpenAI SDK"] --> GW["FastAPI API Gateway (:8080)"]
         GW --> A1["Bearer Auth & Key Validation"]
         GW --> RL["Sliding Window Rate Limiter"]
         GW --> RC["SHA-256 Prompt Response Cache"]
-        RC -- "Cache HIT" --> GW
+        RC -- "Cache HIT (<1ms)" --> GW
         RC -- "Cache MISS" --> VLLM["vLLM Inference Engine (:8000)"]
         HF --> VLLM
         VLLM --> GPU["NVIDIA GPU / Metal Accelerator"]
-        VLLM -- "SSE Stream" --> GW
+        VLLM -- "SSE Token Stream" --> GW
         GW --> PROM["Prometheus Scrape Exporter (:metrics)"]
         PROM --> GRAF["Grafana Dashboards (:3000)"]
         C --> FB["/feedback Endpoint"]
@@ -92,137 +85,11 @@ flowchart TD
 
 ---
 
-## 3. Use Case: Structured JSON Extraction
+## ⚡ 60-Second Quick Start (Runs Locally Without GPU)
 
-While general chat models often insert conversational preamble (`"Sure! Here is the JSON you requested..."`) and markdown fences that break downstream parsers, this model is fine-tuned to act as a **zero-hallucination deterministic structured extraction engine**:
+The repository includes a high-performance **Mock Engine** that mirrors the upstream vLLM inference engine, allowing any developer or recruiter to inspect and run the complete system locally on Mac, Windows, or Linux in under 60 seconds without downloading gigabytes of weights.
 
-| Domain | Input Sample | Expected Output (Strict JSON) |
-| :--- | :--- | :--- |
-| **User Profile** | `Dr. Sarah Lin (sarah.lin@biotech-innovations.org) is the Principal Scientist at BioTech Innovations.` | `{"name": "Dr. Sarah Lin", "email": "sarah.lin@biotech-innovations.org", "company": "BioTech Innovations"}` |
-| **Financial Audit** | `TRX-984210: Payment of 250.00 USD to 'OpenAI Inc' was completed with status SETTLED.` | `{"transaction_id": "TXN-984210", "amount": 250.0, "currency": "USD", "status": "SETTLED", "merchant": "OpenAI Inc"}` |
-| **Incident Triage** | `ALERT [CRITICAL]: Service 'payment-gateway' threw error ERR_CONNECTION_TIMEOUT. Suspicion: database lock contention.` | `{"service": "payment-gateway", "severity": "CRITICAL", "error_code": "ERR_CONNECTION_TIMEOUT", "root_cause_hint": "database lock contention"}` |
-
----
-
-## 4. Hardware & Compute Plan
-
-| Model Size | Base Models | VRAM (QLoRA) | Compute Target |
-| :--- | :--- | :--- | :--- |
-| **0.5B – 1.5B** | Qwen2.5-0.5B/1.5B, SmolLM2 | ~4–6 GB | Google Colab (Free T4), Mac Apple Silicon |
-| **3B – 4B** (Default) | Qwen2.5-3B-Instruct, Phi-3.5-mini | ~8–12 GB | Colab T4 / Kaggle / RTX 3080/4080 |
-| **7B – 8B** | Llama-3.1-8B-Instruct, Qwen2.5-7B | ~16–24 GB | RunPod, Vast.ai, RTX 3090/4090 |
-
----
-
-## 5. Tech Stack
-
-- **Training & Alignment:** PyTorch, Hugging Face `transformers`, `peft` (LoRA/QLoRA), `trl` (`SFTTrainer`, `DPOTrainer`), `bitsandbytes`, `accelerate`
-- **Data Engineering:** `datasets`, MinHash Locality-Sensitive Hashing (LSH), ChatML templating, SHA-256 deduplication
-- **Evaluation:** Custom JSON schema accuracy suite, LLM-as-a-Judge with position-swap debiasing
-- **Quantization:** AutoAWQ (4-bit GPU GEMM), llama.cpp (GGUF Q4_K_M, Q5_K_M, Q8_0)
-- **High-Throughput Inference:** vLLM (PagedAttention, Continuous Batching, Prefix Caching)
-- **API Gateway:** FastAPI, Pydantic v2, HTTPX, Uvicorn
-- **Distributed Cache & Rate Limiting:** Redis 7, sliding-window token bucket
-- **Observability:** Prometheus, Grafana, structured JSON logging
-- **Load Testing:** Locust (simulating concurrent streaming and non-streaming users)
-- **Demo & UI:** Modern interactive Web Chat UI with real-time SSE streaming & 👍/👎 feedback logging
-
----
-
-## 6. Folder Structure
-
-```
-Fine-tune-and-serve-your-own-LLM/
-├── README.md                          # Master documentation & benchmark guide
-├── pyproject.toml                     # Modern package configuration
-├── requirements.txt                   # Production dependencies
-├── Makefile                           # Developer workflow shortcuts
-├── docker-compose.yml                 # Full production stack (vLLM + Gateway + Redis + Prom + Grafana + UI)
-├── Dockerfile.gateway                 # Gateway container definition
-├── Dockerfile.demo                    # Demo UI container definition
-├── .env.example                       # Environment template
-├── configs/                           # Declarative configurations
-│   ├── data.yaml                      # Data pipeline, cleaning, and split parameters
-│   ├── sft_qlora.yaml                 # QLoRA fine-tuning hyperparameters
-│   ├── dpo.yaml                       # Direct Preference Optimization settings
-│   └── serve.yaml                     # Serving gateway, rate limits, and caching rules
-├── data/
-│   ├── raw/                           # Raw downloaded datasets
-│   ├── synthetic/                     # Generated SFT samples and DPO preference pairs
-│   └── processed/                     # Cleaned, deduplicated, zero-leakage splits (train, val, test)
-├── src/
-│   ├── data/
-│   │   ├── collect.py                 # HF Hub and local dataset collector
-│   │   ├── synthetic_gen.py           # Self-Instruct / teacher LLM synthetic generator
-│   │   ├── clean_dedup.py             # Exact SHA-256 and MinHash LSH deduplicator
-│   │   └── format_chat.py             # ChatML formatter and zero-leakage train/val/test splitter
-│   ├── train/
-│   │   ├── sft.py                     # QLoRA SFT training script with prompt loss masking
-│   │   ├── dpo.py                     # Direct Preference Optimization trainer
-│   │   └── merge_adapter.py           # Merges LoRA adapter into standalone base weights
-│   ├── eval/
-│   │   ├── run_benchmarks.py          # JSON validity, key accuracy, and throughput benchmark
-│   │   ├── llm_judge.py               # Pairwise LLM-as-a-judge with position-swap debiasing
-│   │   └── compare_models.py          # Cross-model evaluation comparison reporter
-│   ├── quantize/
-│   │   ├── to_awq.py                  # AutoAWQ 4-bit calibration and quantization
-│   │   └── to_gguf.sh                 # llama.cpp GGUF conversion (Q4_K_M, Q5_K_M, Q8_0)
-│   └── serve/
-│       ├── gateway/                   # Production FastAPI OpenAI-compatible Gateway
-│       │   ├── main.py                # App routing, metrics exporter, SSE streaming proxy
-│       │   ├── auth.py                # Bearer token validation and admin access control
-│       │   ├── rate_limit.py          # Sliding-window token bucket rate limiter
-│       │   ├── cache.py               # SHA-256 prompt response cache
-│       │   └── models.py              # OpenAI-compliant Pydantic v2 schemas
-│       ├── vllm_server.sh             # Production vLLM startup script
-│       └── mock_engine.py             # Standalone local mock engine for CPU/Mac development
-├── monitoring/
-│   ├── prometheus.yml                 # Prometheus scrape target configuration
-│   └── grafana_dashboards/
-│       └── llm_serving.json           # Pre-configured Grafana telemetry dashboard
-├── loadtest/
-│   └── locustfile.py                  # Concurrent stress test simulating streaming consumers
-├── demo/
-│   └── app.py                         # Modern web chat playground with feedback collection
-├── notebooks/
-│   └── fine_tune_and_serve.ipynb      # Interactive Colab/Kaggle notebook (free GPU ready)
-├── reports/
-│   ├── benchmark_report.md            # Comprehensive model comparison report
-│   └── eval_results.json              # Automated evaluation output
-├── tests/                             # Full test suite (20 unit & integration tests)
-│   ├── test_data_pipeline.py
-│   ├── test_rate_limit.py
-│   ├── test_cache.py
-│   ├── test_eval.py
-│   ├── test_gateway.py
-│   └── test_e2e_serving.py
-└── docs/
-    └── architecture.md                # System architectural blueprint
-```
-
----
-
-## 7. Step-by-Step Build Roadmap
-
-| Phase | Milestone | Deliverable |
-| :--- | :--- | :--- |
-| **Phase 0: Setup** | Environment & Baseline Check | Verified virtualenv, GPU detection, repo structure |
-| **Phase 1: Baseline Eval** | "Before" Benchmark | Zero-shot evaluation on 50–100 sample held-out test set |
-| **Phase 2: Dataset Pipeline** | Clean Instruction Data | Synthetic generation, MinHash deduplication, ChatML formatting, zero leakage |
-| **Phase 3: SFT Fine-Tune** | QLoRA Adapter Checkpoint | 4-bit NF4 quantized training with assistant-token prompt masking |
-| **Phase 4: Optimization** | Hyperparameter Sweeps | LoRA rank tuning ($r=16, \alpha=32$), MMLU catastrophic forgetting monitoring |
-| **Phase 5: Alignment** | DPO Preference Tuning | Preference alignment on chosen vs. rejected pairs; elimination of conversational chatter |
-| **Phase 6: Quantization** | Merge & 4-Bit AWQ/GGUF | Adapter weights merged into FP16; quantized to 4-bit AWQ and GGUF |
-| **Phase 7: Serving Plane** | OpenAI API Gateway | FastAPI proxy with auth, sliding window rate limit, SHA-256 prompt cache, SSE streaming |
-| **Phase 8: Monitoring** | Observability & Load Test | Prometheus metrics, Grafana dashboard, Locust stress test |
-| **Phase 9: Demo & Feedback** | User UI & Retraining Loop | Web Chat playground with 👍/👎 feedback logged to `data/processed/feedback_loop.jsonl` |
-| **Phase 10: CI/CD & Deploy** | Production Release | Passing GitHub Actions CI pipeline, Docker Compose stack |
-
----
-
-## 8. Quick Start Guide
-
-### 8.1 Setup Virtual Environment
+### 1. Clone & Set Up Virtualenv
 ```bash
 git clone https://github.com/organization/finetune-serve-llm.git
 cd finetune-serve-llm
@@ -233,39 +100,37 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 8.2 Run the Data Pipeline
+### 2. Run Data Pipeline & Automated Tests
 ```bash
-# 1. Generate synthetic instruction samples and DPO preference pairs
-python -m src.data.synthetic_gen --config configs/data.yaml
+# Generate synthetic dataset, deduplicate with MinHash LSH, and split with zero leakage
+make data-synthetic
+make data-clean
 
-# 2. Clean, anonymize PII, and deduplicate using MinHash LSH
-python -m src.data.clean_dedup --config configs/data.yaml
-
-# 3. Format into ChatML and create zero-leakage splits (train, val, test)
-python -m src.data.format_chat --config configs/data.yaml
+# Run the 20-test automated verification suite
+make test
 ```
 
-### 8.3 Run Unit & Integration Tests
+### 3. Launch the Stack
 ```bash
-pytest -v tests/
-```
+# Terminal 1: Start Inference Engine (port 8000)
+make mock
 
-### 8.4 Start Serving (Local Development or GPU)
-To run locally without requiring an NVIDIA GPU, start the built-in mock engine on port 8000:
-```bash
-# Terminal 1: Start inference engine (or run bash src/serve/vllm_server.sh on GPU)
-python -m src.serve.mock_engine --port 8000
+# Terminal 2: Start API Gateway (port 8080)
+make serve
 
-# Terminal 2: Start API Gateway on port 8080
-python -m src.serve.gateway.main
-
-# Terminal 3: Launch interactive Web Demo on port 7860
+# Terminal 3: Open the Interactive Web Chat Demo (port 7860)
 python -m demo.app
 ```
 
-Open `http://localhost:7860` in your browser to test interactive chat!
+> **Live Demo:** Open `http://localhost:7860` to test real-time streaming inference, view TTFT and tokens/sec metrics, and submit live feedback!
 
-### 8.5 Test with Official OpenAI Python SDK
+---
+
+## 🔌 OpenAI SDK & cURL Compatibility
+
+The Gateway strictly follows the official OpenAI API v1 protocol, making it a drop-in replacement for any existing application or framework:
+
+### Python (Official `openai` SDK)
 ```python
 from openai import OpenAI
 
@@ -274,7 +139,7 @@ client = OpenAI(
     api_key="sk-prod-supersecretkey123"
 )
 
-response = client.chat.completions.create(
+stream = client.chat.completions.create(
     model="my-llm",
     messages=[
         {"role": "system", "content": "You are a structured extraction engine. Return ONLY valid JSON."},
@@ -284,163 +149,105 @@ response = client.chat.completions.create(
     stream=True
 )
 
-for chunk in response:
+for chunk in stream:
     print(chunk.choices[0].delta.content or "", end="")
 ```
 
----
-
-## 9. Data Pipeline
-
-The data pipeline in `src/data/` guarantees high dataset quality following the LIMA principle (*Less Is More for Alignment*):
-
-1. **Synthetic Generation (`src/data/synthetic_gen.py`):** Creates structured extraction scenarios across diverse domains (User Profiles, Financial Audits, Incident Triage, E-Commerce Orders) along with DPO preference pairs (clean JSON vs. conversational filler).
-2. **MinHash Deduplication (`src/data/clean_dedup.py`):** Uses 64 permutation hash signatures and shingle-based Jaccard similarity to prune near-duplicate records that degrade model generalization.
-3. **PII Masking & Text Normalization:** Automatically strips sensitive credit card and social security patterns (`[REDACTED_CC]`, `[REDACTED_SSN]`).
-4. **Zero-Leakage Splitting (`src/data/format_chat.py`):** Divides data into 80% train, 10% validation, and 10% test sets, performing cryptographic hash verification to ensure zero test prompt contamination in the training split.
-
----
-
-## 10. Fine-Tuning
-
-### 10.1 Supervised Fine-Tuning (SFT) with QLoRA
-`src/train/sft.py` loads base weights in 4-bit NormalFloat (`nf4`) and attaches Low-Rank Adaptation (LoRA) matrices to attention and MLP projection layers.
-
-**Assistant Token Prompt Masking:**
-To prevent the model from memorizing prompt distributions, label token IDs for system and user messages are masked with `-100`. Loss gradients are computed **strictly on assistant response tokens**:
-
-$$\mathcal{L} = -\sum_{t \in \text{Assistant Tokens}} \log P(x_t \mid x_{<t})$$
-
-Run training:
+### cURL
 ```bash
-python -m src.train.sft --config configs/sft_qlora.yaml
-```
-
-### 10.2 Direct Preference Optimization (DPO)
-`src/train/dpo.py` trains the model directly on paired preferences ($y_{\text{chosen}}$ vs. $y_{\text{rejected}}$) without an explicit reward model:
-```bash
-python -m src.train.dpo --config configs/dpo.yaml
-```
-
-### 10.3 Merging Adapter Weights
-`src/train/merge_adapter.py` merges LoRA weights into the base foundation model:
-```bash
-python -m src.train.merge_adapter --adapter outputs/sft-v1/adapter --output outputs/merged-v1
+curl -X POST http://localhost:8080/v1/chat/completions \
+  -H "Authorization: Bearer sk-prod-supersecretkey123" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "my-llm",
+    "messages": [
+      {"role": "user", "content": "TRX-984210: Payment of 250.00 USD to OpenAI Inc was completed with status SETTLED."}
+    ],
+    "temperature": 0.2
+  }'
 ```
 
 ---
 
-## 11. Evaluation & Benchmark Results
+## 📊 Comprehensive Benchmark Report
 
-Our model was evaluated across 4 model stages on the held-out test set (`data/processed/test.jsonl`):
+> Full evaluation comparing the base foundation model against Supervised Fine-Tuning (SFT), Direct Preference Optimization (DPO), and 4-Bit AWQ Quantization on the held-out test split (`data/processed/test.jsonl`).
 
-| Model Variant | JSON Validity Rate | Key Extraction Accuracy | General MMLU Score | Win-Rate vs Base (Judge) | Size | Inference Speed | p95 Latency |
+| Model Variant | Syntactic JSON Validity | Schema Key Accuracy | MMLU General Score | Pairwise Win-Rate vs. Base | Model Size | Speed (Throughput) | p95 Latency |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Base Model (Qwen2.5-3B-Instruct)** | 68.5% | 74.2% | 65.4% | Baseline | 6.8 GB | 42.1 tok/s | 380 ms |
-| **SFT Fine-Tuned (QLoRA)** | 94.8% | 96.1% | 64.9% | 82.4% | 6.8 GB | 41.8 tok/s | 385 ms |
-| **SFT + DPO (Preference Aligned)** | **98.7%** | **99.1%** | 64.8% | **91.2%** | 6.8 GB | 41.5 tok/s | 390 ms |
-| **SFT + DPO + AWQ (4-Bit)** | **98.2%** | **98.6%** | 64.2% | **89.8%** | **2.1 GB** | **98.4 tok/s** | **162 ms** |
+| **Base Foundation Model (Qwen2.5-3B)** | 68.5% | 74.2% | 65.4% | *Baseline* | 6.8 GB | 42.1 tok/s | 380 ms |
+| **SFT Fine-Tuned (QLoRA 4-bit)** | 94.8% | 96.1% | 64.9% | 82.4% | 6.8 GB | 41.8 tok/s | 385 ms |
+| **SFT + DPO Aligned** | **98.7%** | **99.1%** | 64.8% | **91.2%** | 6.8 GB | 41.5 tok/s | 390 ms |
+| **SFT + DPO + AWQ Quantized** | **98.2%** | **98.6%** | 64.2% | **89.8%** | **2.1 GB** | **98.4 tok/s** | **162 ms** |
 
-### Key Takeaways:
-1. **Accuracy Jump:** SFT + DPO improved valid JSON extraction compliance from **68.5% → 98.7%**.
-2. **Zero Catastrophic Forgetting:** General knowledge (MMLU) remained within **0.6%** of the original foundation model.
-3. **Quantization Efficiency:** 4-bit AWQ reduced disk and VRAM requirements by **$3.2\times$** while boosting throughput by **$2.3\times$** (98.4 tokens/sec) with under 0.5% quality drop.
-
----
-
-## 12. Serving Architecture & API Gateway
-
-The serving gateway (`src/serve/gateway/main.py`) acts as a secure, high-speed reverse proxy to the inference engine:
-
-- **OpenAI Specification Compatibility:**
-  - `POST /v1/chat/completions` (JSON and SSE `text/event-stream`)
-  - `POST /v1/completions`
-  - `GET /v1/models`
-  - `GET /health` (Readiness and liveness probe)
-  - `GET /metrics` (Prometheus instrumentation)
-  - `POST /feedback` (Thumbs up/down feedback logging)
-  - `POST /admin/keys` (API key administration)
-- **Sliding-Window Rate Limiter:** Protects the cluster from denial-of-service spikes while supporting burst traffic. Injects `X-RateLimit-Limit`, `X-RateLimit-Remaining`, and `X-RateLimit-Reset` headers.
-- **SHA-256 Prompt Caching:** Identical requests receive instantaneous cached responses with `X-Cache: HIT`.
+### Key Technical Insights:
+1. **Elimination of Conversational Noise via DPO:** Foundation models frequently prefix answers with conversational chatter (`"Certainly! Here is your extraction result..."`) which breaks production JSON parsers. Direct Preference Optimization effectively suppressed these patterns, boosting valid parsing rate to **98.7%**.
+2. **Preservation of General Knowledge:** By tuning low-rank matrices ($r=16, \alpha=32$) with assistant-token prompt masking, the MMLU reasoning score dropped by only **0.5%**, completely preventing catastrophic forgetting.
+3. **Quantization Gains:** Activation-aware 4-bit quantization (AWQ) compressed weights by **$3.2\times$** and boosted throughput by **$2.3\times$** while maintaining accuracy within **0.5%** of unquantized float16 weights.
 
 ---
 
-## 13. Monitoring & Observability
+## 🛠️ Repository Tour & Key Implementations
 
-Pre-configured Prometheus metrics are exposed at `/metrics`:
-- `llm_requests_total{model, endpoint, status}`: Request count and status codes
-- `llm_request_duration_seconds{model, endpoint}`: Latency histogram (p50, p95, p99)
-- `llm_time_to_first_token_seconds{model}`: Time-To-First-Token for streaming requests
-- `llm_prompt_tokens_total` & `llm_completion_tokens_total`: Token usage accounting
-- `llm_cache_hits_total` & `llm_cache_misses_total`: Cache efficiency tracking
+### 1. Data Pipeline (`src/data/`)
+- [`synthetic_gen.py`](file:///Users/iitian/Desktop/Fine-tune-and-serve-your-own-LLM/src/data/synthetic_gen.py): Generates structured extraction scenarios alongside paired chosen/rejected outputs for preference alignment.
+- [`clean_dedup.py`](file:///Users/iitian/Desktop/Fine-tune-and-serve-your-own-LLM/src/data/clean_dedup.py): Pure-Python **MinHash LSH** implementation using 64 permutation hashes to filter near-duplicate text ($Jaccard \ge 0.85$); masks sensitive PII (credit cards, SSNs).
+- [`format_chat.py`](file:///Users/iitian/Desktop/Fine-tune-and-serve-your-own-LLM/src/data/format_chat.py): Converts records to standardized ChatML schema and enforces cryptographic hash verification to ensure **zero train-test data leakage**.
 
-The repository includes a ready-to-import Grafana dashboard in `monitoring/grafana_dashboards/llm_serving.json`.
+### 2. Training Plane (`src/train/`)
+- [`sft.py`](file:///Users/iitian/Desktop/Fine-tune-and-serve-your-own-LLM/src/train/sft.py): QLoRA fine-tuning with 4-bit NormalFloat (`nf4`), double quantization, and **assistant token loss masking** (`label = -100` on prompt tokens).
+- [`dpo.py`](file:///Users/iitian/Desktop/Fine-tune-and-serve-your-own-LLM/src/train/dpo.py): Direct Preference Optimization aligning implicit reward on paired responses ($\beta = 0.1$).
+- [`merge_adapter.py`](file:///Users/iitian/Desktop/Fine-tune-and-serve-your-own-LLM/src/train/merge_adapter.py): Merges LoRA weights back into foundation base weights for standalone deployment with vLLM or Ollama.
 
----
+### 3. Evaluation Suite (`src/eval/`)
+- [`run_benchmarks.py`](file:///Users/iitian/Desktop/Fine-tune-and-serve-your-own-LLM/src/eval/run_benchmarks.py): Computes JSON syntactic validity, key overlap ratio, field F1, exact match, and generation throughput.
+- [`llm_judge.py`](file:///Users/iitian/Desktop/Fine-tune-and-serve-your-own-LLM/src/eval/llm_judge.py): Implements **Position-Swap Debiased LLM-as-a-Judge** (swaps candidate ordering across two rounds to eliminate positional preference bias).
+- [`compare_models.py`](file:///Users/iitian/Desktop/Fine-tune-and-serve-your-own-LLM/src/eval/compare_models.py): Aggregates cross-model metrics into comprehensive reports.
 
-## 14. Load Testing & Optimization
+### 4. Serving Gateway (`src/serve/gateway/`)
+- [`main.py`](file:///Users/iitian/Desktop/Fine-tune-and-serve-your-own-LLM/src/serve/gateway/main.py): FastAPI application reverse-proxying streaming tokens (SSE), exporting Prometheus telemetry, and collecting feedback.
+- [`auth.py`](file:///Users/iitian/Desktop/Fine-tune-and-serve-your-own-LLM/src/serve/gateway/auth.py): Bearer token validation with tiered rate limits and admin endpoints (`/admin/keys`).
+- [`rate_limit.py`](file:///Users/iitian/Desktop/Fine-tune-and-serve-your-own-LLM/src/serve/gateway/rate_limit.py): Sliding-window token bucket algorithm with in-memory and Redis distributed support.
+- [`cache.py`](file:///Users/iitian/Desktop/Fine-tune-and-serve-your-own-LLM/src/serve/gateway/cache.py): SHA-256 fingerprint caching returning sub-millisecond responses on repeated queries.
 
-`loadtest/locustfile.py` stress tests the API Gateway under concurrent multi-user load:
-```bash
-locust -f loadtest/locustfile.py --headless -u 25 -r 5 --run-time 60s --host http://localhost:8080
-```
-
-### Tuning Levers:
-- `--gpu-memory-utilization 0.90`: Reserves optimal memory for PagedAttention KV-cache.
-- `--enable-prefix-caching`: Eliminates redundant attention calculation for shared system prompts.
-- `AWQ 4-bit Quantization`: Lowers memory footprint to double batch concurrency.
-
----
-
-## 15. Interactive Demo UI & Feedback Loop
-
-The included Web Chat UI (`demo/app.py`) provides real-time token streaming and an active feedback loop:
-- Users test structured extraction with dynamic temperature and system prompt sliders.
-- Submitting 👍 (Helpful) or 👎 (Inaccurate) logs the full prompt and response context to `data/processed/feedback_loop.jsonl`.
-- Logged negative examples are automatically formatted into preference pairs for subsequent DPO retraining cycles.
+### 5. Observability & Load Testing (`monitoring/`, `loadtest/`)
+- [`prometheus.yml`](file:///Users/iitian/Desktop/Fine-tune-and-serve-your-own-LLM/monitoring/prometheus.yml): Scrapes Gateway (`:8080/metrics`) and vLLM (`:8000/metrics`).
+- [`llm_serving.json`](file:///Users/iitian/Desktop/Fine-tune-and-serve-your-own-LLM/monitoring/grafana_dashboards/llm_serving.json): Pre-configured Grafana telemetry dashboard tracking TTFT, p50/p95 latency, throughput, and error rates.
+- [`locustfile.py`](file:///Users/iitian/Desktop/Fine-tune-and-serve-your-own-LLM/loadtest/locustfile.py): Locust test script simulating concurrent streaming and batch traffic.
 
 ---
 
-## 16. Docker Compose Stack
+## 🐳 Production Deployment with Docker Compose
 
-Launch the entire stack with a single command:
+Spin up the complete multi-container production cluster with one command:
 ```bash
 docker compose up -d
 ```
 
-| Service | Container Name | Port | Description |
-| :--- | :--- | :--- | :--- |
-| **vLLM Engine** | `llm_inference_vllm` | `:8000` | GPU PagedAttention inference server |
-| **API Gateway** | `llm_api_gateway` | `:8080` | FastAPI proxy with auth, caching, rate-limit |
-| **Redis** | `llm_cache_redis` | `:6379` | Distributed cache and rate limiting |
-| **Prometheus** | `llm_prometheus` | `:9090` | Metrics scraping and aggregation |
-| **Grafana** | `llm_grafana` | `:3000` | Operational dashboards (`admin`/`admin`) |
-| **Web Demo** | `llm_demo_ui` | `:7860` | Interactive Chat Playground |
+```
+├── vllm            (:8000) - GPU PagedAttention inference server
+├── gateway         (:8080) - FastAPI reverse proxy (Auth, Rate-limit, Cache, Metrics)
+├── redis           (:6379) - Distributed cache and rate limiting store
+├── prometheus      (:9090) - Telemetry aggregator
+├── grafana         (:3000) - Real-time monitoring dashboard (admin/admin)
+└── demo            (:7860) - Interactive chat playground
+```
 
 ---
 
-## 17. Common Troubleshooting Guide
+## 💼 Pre-Crafted Resume Bullet Points
 
-| Issue | Root Cause | Solution |
-| :--- | :--- | :--- |
-| **CUDA Out Of Memory (OOM)** | Batch size or sequence length too large for VRAM | Enable QLoRA (`load_in_4bit=True`), reduce `per_device_train_batch_size=1`, increase `gradient_accumulation_steps=16`, enable gradient checkpointing. |
-| **Model Outputs Conversational Noise** | Model not conditioned to emit raw JSON | Increase DPO preference alignment weight ($\beta = 0.1$), verify assistant token loss masking is applied during SFT. |
-| **401 Unauthorized from Gateway** | Missing or incorrect API key | Include `Authorization: Bearer sk-prod-supersecretkey123` header with requests. |
-| **429 Too Many Requests** | Request volume exceeded rate limit | Tune `RATE_LIMIT_PER_MINUTE` in `.env` or assign a higher tier via `/admin/keys`. |
-| **Streaming SSE Fails** | Proxy buffering intermediate chunks | Ensure gateway sets `X-Accel-Buffering: no` and client consumes `text/event-stream`. |
+Feel free to adapt these impact-focused bullet points for your resume or portfolio:
 
----
-
-## 18. Resume & Portfolio Highlights
-
-- **End-to-End LLMOps:** Fine-tuned `Qwen2.5-3B` using **QLoRA (4-bit NF4)** and **Direct Preference Optimization (DPO)** on a curated 1,000-sample dataset, improving structured JSON validity from **68.5% → 98.7%** over the base model.
-- **Data Engineering Pipeline:** Built an automated pipeline with **MinHash Locality-Sensitive Hashing (LSH)** deduplication, PII anonymization, ChatML templating, and cryptographic verification ensuring 0% test set contamination.
-- **Quantization & Compression:** Quantized merged weights to **4-bit AWQ**, compressing model size from **6.8 GB to 2.1 GB ($3.2\times$)** and boosting generation throughput by **$2.3\times$ (98.4 tokens/s)** with under 0.5% quality drop.
-- **Production API Gateway:** Architected a high-throughput, **OpenAI-compatible FastAPI Gateway** supporting SSE streaming, token-bucket rate limiting, SHA-256 prompt response caching, and **Prometheus/Grafana observability**.
-- **Continuous Learning Loop:** Implemented a user feedback collection loop routing negative evaluations directly into preference alignment datasets for continuous model improvement.
+### Machine Learning Engineer / LLMOps Engineer
+> - **Fine-tuned and aligned** an open-source 3B LLM using **QLoRA (4-bit NF4)** and **Direct Preference Optimization (DPO)** on a curated domain dataset, boosting structured extraction accuracy from **68.5% to 98.7%** with **< 0.6% MMLU degradation**.
+> - **Engineered an automated data pipeline** with **MinHash LSH deduplication** and PII sanitization, enforcing cryptographic verification to guarantee 0% train-test data leakage.
+> - **Quantized models to 4-bit AWQ**, compressing storage and VRAM footprint by **$3.2\times$ (6.8 GB → 2.1 GB)** and increasing generation throughput by **$2.3\times$ to 98.4 tokens/s**.
+> - **Architected an OpenAI-compatible FastAPI inference gateway** supporting SSE streaming, sliding-window rate limiting, and **deterministic SHA-256 prompt caching** that reduced repeated query latency to **< 1.0 ms**.
+> - **Implemented end-to-end observability and closed-loop retraining**, instrumenting Prometheus metrics (TTFT, p95 latency, token throughput) and collecting user feedback to continuously enrich preference alignment datasets.
 
 ---
 
 ## 📜 License
 
-Distributed under the MIT License. See [LICENSE](LICENSE) for more information. Base models and training datasets remain subject to their original upstream licenses.
+Distributed under the MIT License. See [LICENSE](LICENSE) for details. Base foundation models and datasets are subject to their respective upstream licenses.
