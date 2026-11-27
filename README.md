@@ -29,7 +29,9 @@ The result on structured JSON extraction:
 
 ---
 
-## High-Level Architecture
+## System Architecture
+
+> Detailed technical breakdown: [`docs/architecture.md`](docs/architecture.md)
 
 ```mermaid
 flowchart TD
