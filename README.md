@@ -28,6 +28,37 @@ The result on structured JSON extraction:
 
 ---
 
+## High-Level Architecture
+
+```mermaid
+flowchart TD
+    subgraph DATA["Data Pipeline"]
+        A["Raw / Seed Samples"] --> B["Synthetic Gen\n(template engine)"]
+        B --> C["Clean + Dedup\n(MinHash LSH, SHA-256, PII scrub)"]
+        C --> D["ChatML Format\n+ Train / Val / Test Split"]
+    end
+
+    subgraph TRAIN["Training & Alignment"]
+        D --> E["QLoRA SFT\n(4-bit NF4, LoRA r=16)"]
+        E --> F["DPO Alignment\n(chosen vs rejected, β=0.1)"]
+        F --> G["Merge LoRA Adapter\ninto Base Weights"]
+    end
+
+    subgraph COMPRESS["Quantization"]
+        G --> H["AWQ 4-bit\n(2.1 GB, 98 tok/s)"]
+        G --> I["GGUF Q4/Q8\n(llama.cpp / Ollama)"]
+    end
+
+    subgraph SERVE["Serving Stack"]
+        H --> J["vLLM Engine :8000\n(PagedAttention, Continuous Batching)"]
+        J --> K["FastAPI Gateway :8080\nAuth · Rate Limit · Cache · SSE"]
+        K --> L["Client\n(OpenAI SDK / cURL)"]
+        K --> M["Prometheus + Grafana\nTTFT · p95 latency · throughput"]
+    end
+```
+
+---
+
 ## Quickstart (No GPU Needed)
 
 The repo ships a mock inference engine so you can run and test everything locally.
