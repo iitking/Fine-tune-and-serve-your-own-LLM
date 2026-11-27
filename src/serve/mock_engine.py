@@ -5,24 +5,25 @@ Allows running and testing the complete gateway, monitoring, load-testing, and d
 on developer laptops (Mac, Windows, Linux) without requiring an NVIDIA GPU or downloading multi-gigabyte models.
 """
 
-import time
-import json
-import uuid
-import asyncio
 import argparse
-from typing import List, AsyncGenerator
-from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse, StreamingResponse
+import asyncio
+import json
+import time
+import uuid
+from collections.abc import AsyncGenerator
+
 import uvicorn
+from fastapi import FastAPI
+from fastapi.responses import StreamingResponse
 
 from src.serve.gateway.models import (
     ChatCompletionRequest,
     ChatCompletionResponse,
     ChatCompletionResponseChoice,
     ChatMessage,
-    UsageInfo,
+    ModelCard,
     ModelListResponse,
-    ModelCard
+    UsageInfo,
 )
 
 app = FastAPI(title="Local Mock LLM Inference Engine", version="1.0.0")
@@ -30,7 +31,7 @@ app = FastAPI(title="Local Mock LLM Inference Engine", version="1.0.0")
 ACTIVE_MODEL_NAME = "my-llm"
 
 
-def extract_or_generate_response(messages: List[ChatMessage]) -> str:
+def extract_or_generate_response(messages: list[ChatMessage]) -> str:
     """Simulates the fine-tuned model extracting structured JSON from the prompt."""
     last_user_msg = ""
     for m in reversed(messages):

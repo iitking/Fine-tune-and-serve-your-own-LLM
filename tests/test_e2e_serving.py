@@ -2,11 +2,12 @@
 End-to-End Live Integration Test: Gateway + Inference Engine
 """
 
+
 import pytest
-import json
-from httpx import AsyncClient, ASGITransport
-from src.serve.gateway.main import app
+from httpx import ASGITransport, AsyncClient
+
 import src.serve.gateway.main as gw_main
+from src.serve.gateway.main import app
 from src.serve.mock_engine import app as mock_engine_app
 
 API_KEY = "sk-prod-supersecretkey123"

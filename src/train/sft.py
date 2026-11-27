@@ -8,11 +8,11 @@ Implements parameter-efficient fine-tuning for causal language models:
 - Experiment tracking with Weights & Biases (W&B)
 """
 
-import os
-import json
 import argparse
+import json
 import logging
-from typing import Dict, Any, List
+import os
+
 import yaml
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -55,8 +55,8 @@ def train_sft(config_path: str, dry_run: bool = False):
     # Check if transformers & torch are installed
     try:
         import torch
-        from transformers import AutoModelForCausalLM, AutoTokenizer, TrainingArguments
         from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
+        from transformers import AutoModelForCausalLM, AutoTokenizer
         has_deep_learning = True
     except ImportError as e:
         logger.warning(f"PyTorch or Transformers not available in current environment: {e}")
@@ -94,7 +94,6 @@ def train_sft(config_path: str, dry_run: bool = False):
         return
 
     # Production QLoRA execution path (on GPU/CUDA)
-    import bitsandbytes
     from transformers import BitsAndBytesConfig
 
     bnb_config = BitsAndBytesConfig(
@@ -136,7 +135,7 @@ def train_sft(config_path: str, dry_run: bool = False):
         "val": train_cfg.get("val_dataset_path", "data/processed/val.jsonl")
     })
 
-    from trl import SFTTrainer, SFTConfig
+    from trl import SFTConfig, SFTTrainer
 
     sft_args = SFTConfig(
         output_dir=output_dir,

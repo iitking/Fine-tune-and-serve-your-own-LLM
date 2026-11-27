@@ -4,10 +4,10 @@ Quantizes merged FP16/BF16 models to 4-bit AWQ for ultra-fast GPU serving with v
 Protects the top 1% salient weight channels by observing activation scales on calibration data.
 """
 
-import os
-import json
 import argparse
+import json
 import logging
+import os
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 
 def quantize_awq(model_dir: str, output_dir: str, calib_data_path: str = "data/processed/train.jsonl"):
     os.makedirs(output_dir, exist_ok=True)
-    logger.info(f"Starting AWQ 4-bit quantization:")
+    logger.info("Starting AWQ 4-bit quantization:")
     logger.info(f" -> Source Model: {model_dir}")
     logger.info(f" -> Output Dir: {output_dir}")
     logger.info(f" -> Calibration Data: {calib_data_path}")
@@ -52,7 +52,7 @@ def quantize_awq(model_dir: str, output_dir: str, calib_data_path: str = "data/p
     }
 
     # Load model
-    model = AutoAWQForCausalLM.from_pretrained(model_dir, **{"low_cpu_mem_usage": True})
+    model = AutoAWQForCausalLM.from_pretrained(model_dir, low_cpu_mem_usage=True)
     tokenizer = AutoTokenizer.from_pretrained(model_dir, trust_remote_code=True)
 
     # Load calibration texts

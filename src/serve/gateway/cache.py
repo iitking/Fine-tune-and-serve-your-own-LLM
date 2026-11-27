@@ -6,12 +6,12 @@ Supports:
 2. Distributed Redis cache.
 """
 
-import os
-import json
-import time
 import hashlib
-from typing import Optional, Dict, Any, Tuple
+import json
 import logging
+import os
+import time
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -41,9 +41,9 @@ class ResponseCache:
         self.ttl = ttl_seconds
         self.max_entries = max_entries
         self.redis = redis_client
-        self._memory_cache: Dict[str, Tuple[float, Dict[str, Any]]] = {}
+        self._memory_cache: dict[str, tuple[float, dict[str, Any]]] = {}
 
-    def get(self, cache_key: str) -> Optional[Dict[str, Any]]:
+    def get(self, cache_key: str) -> dict[str, Any] | None:
         now = time.time()
 
         # Check Redis if available
@@ -64,7 +64,7 @@ class ResponseCache:
                 del self._memory_cache[cache_key]
         return None
 
-    def set(self, cache_key: str, response_data: Dict[str, Any]):
+    def set(self, cache_key: str, response_data: dict[str, Any]):
         now = time.time()
 
         # Set Redis

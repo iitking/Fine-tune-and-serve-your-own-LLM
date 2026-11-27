@@ -7,13 +7,14 @@ Implements:
 4. Structural quality verification (valid JSON output check).
 """
 
+import argparse
+import hashlib
+import json
+import logging
 import os
 import re
-import json
-import hashlib
-import argparse
-import logging
-from typing import List, Dict, Any, Set, Tuple
+from typing import Any
+
 import yaml
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -30,13 +31,13 @@ class MinHash:
         self.a = [rnd.randint(1, self.prime - 1) for _ in range(num_perm)]
         self.b = [rnd.randint(0, self.prime - 1) for _ in range(num_perm)]
 
-    def _get_shingles(self, text: str, k: int = 2) -> Set[str]:
+    def _get_shingles(self, text: str, k: int = 2) -> set[str]:
         words = text.lower().split()
         if len(words) < k:
             return set(words) if words else {"<empty>"}
         return {" ".join(words[i:i + k]) for i in range(len(words) - k + 1)}
 
-    def compute_signature(self, text: str) -> List[int]:
+    def compute_signature(self, text: str) -> list[int]:
         shingles = self._get_shingles(text)
         sig = [float("inf")] * self.num_perm
         for s in shingles:
@@ -44,11 +45,10 @@ class MinHash:
             h = int(hashlib.md5(s.encode("utf-8")).hexdigest()[:8], 16)
             for i in range(self.num_perm):
                 val = (self.a[i] * h + self.b[i]) % self.prime
-                if val < sig[i]:
-                    sig[i] = val
+                sig[i] = min(sig[i], val)
         return sig
 
-    def jaccard_similarity(self, sig1: List[int], sig2: List[int]) -> float:
+    def jaccard_similarity(self, sig1: list[int], sig2: list[int]) -> float:
         matches = sum(1 for x, y in zip(sig1, sig2) if x == y)
         return matches / self.num_perm
 
@@ -79,17 +79,17 @@ def is_valid_json_output(output_str: str) -> bool:
 
 
 def deduplicate_and_clean(
-    records: List[Dict[str, Any]],
+    records: list[dict[str, Any]],
     min_prompt_len: int = 15,
     max_prompt_len: int = 4096,
     minhash_threshold: float = 0.85,
     num_perm: int = 64
-) -> Tuple[List[Dict[str, Any]], Dict[str, int]]:
+) -> tuple[list[dict[str, Any]], dict[str, int]]:
     """Filters, deduplicates, and validates data records."""
     minhash = MinHash(num_perm=num_perm)
-    exact_hashes: Set[str] = set()
-    signatures: List[List[int]] = []
-    cleaned_records: List[Dict[str, Any]] = []
+    exact_hashes: set[str] = set()
+    signatures: list[list[int]] = []
+    cleaned_records: list[dict[str, Any]] = []
 
     stats = {
         "initial": len(records),
@@ -118,7 +118,7 @@ def deduplicate_and_clean(
             continue
 
         # 3. Exact duplicate check (SHA-256 of combined text)
-        full_hash = hashlib.sha256(f"{combined_prompt}###{output}".encode("utf-8")).hexdigest()
+        full_hash = hashlib.sha256(f"{combined_prompt}###{output}".encode()).hexdigest()
         if full_hash in exact_hashes:
             stats["exact_duplicates_dropped"] += 1
             continue
@@ -195,8 +195,7 @@ def main():
 
     clean_output = os.path.join(processed_dir, "cleaned_sft.jsonl")
     with open(clean_output, "w", encoding="utf-8") as f:
-        for r in cleaned_records:
-            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+        f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in cleaned_records)
 
     logger.info("Cleaning and Deduplication Summary:")
     for k, v in stats.items():

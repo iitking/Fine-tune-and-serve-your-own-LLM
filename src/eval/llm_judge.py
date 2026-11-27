@@ -4,11 +4,11 @@ Compares two models (e.g. Base Model vs SFT Fine-Tuned Model) with
 POSITION-SWAP DEBIASING to neutralize positional bias (first-option preference).
 """
 
-import os
-import json
 import argparse
+import json
 import logging
-from typing import List, Dict, Any, Tuple, Optional
+import os
+from typing import Any
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
@@ -93,7 +93,7 @@ def run_pairwise_comparison(
         return "Tie"  # Inconclusive or positional preference cancelled out
 
 
-def run_llm_judge(test_file: str, max_samples: int = 50) -> Dict[str, Any]:
+def run_llm_judge(test_file: str, max_samples: int = 50) -> dict[str, Any]:
     """Runs pairwise tournament between simulated Base Model and Fine-Tuned Model."""
     if not os.path.exists(test_file):
         raise FileNotFoundError(f"Test file not found: {test_file}")

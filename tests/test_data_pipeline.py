@@ -3,17 +3,9 @@ Unit Tests for Data Pipeline
 """
 
 import json
-import pytest
-from src.data.clean_dedup import (
-    clean_text,
-    is_valid_json_output,
-    MinHash,
-    deduplicate_and_clean
-)
-from src.data.format_chat import (
-    format_record_to_chatml,
-    split_and_verify_leakage
-)
+
+from src.data.clean_dedup import MinHash, clean_text, deduplicate_and_clean, is_valid_json_output
+from src.data.format_chat import format_record_to_chatml, split_and_verify_leakage
 
 
 def test_clean_text_pii_and_html():

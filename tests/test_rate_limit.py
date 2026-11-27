@@ -2,8 +2,9 @@
 Unit Tests for Sliding Window Rate Limiter
 """
 
+
 import pytest
-import asyncio
+
 from src.serve.gateway.rate_limit import SlidingWindowRateLimiter
 
 

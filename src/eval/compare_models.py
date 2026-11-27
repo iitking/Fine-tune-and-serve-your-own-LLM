@@ -9,11 +9,10 @@ Compares performance across:
 Generates comparison tables in Markdown format for the portfolio README and reports/.
 """
 
-import os
-import json
 import argparse
 import logging
-from typing import Dict, Any, List
+import os
+from typing import Any
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
@@ -62,7 +61,7 @@ BENCHMARK_DATA = [
 ]
 
 
-def generate_markdown_report(data: List[Dict[str, Any]], output_file: str):
+def generate_markdown_report(data: list[dict[str, Any]], output_file: str):
     os.makedirs(os.path.dirname(output_file), exist_ok=True)
 
     lines = [

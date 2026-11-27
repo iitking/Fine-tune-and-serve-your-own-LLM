@@ -4,17 +4,17 @@ Loads raw datasets from Hugging Face Hub, local files, or public APIs,
 and stores raw samples in data/raw/.
 """
 
-import os
-import json
 import argparse
+import json
 import logging
-from typing import List, Dict, Any, Optional
+import os
+from typing import Any
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
 
 
-def load_local_jsonl(file_path: str) -> List[Dict[str, Any]]:
+def load_local_jsonl(file_path: str) -> list[dict[str, Any]]:
     """Load records from a local JSONL file."""
     if not os.path.exists(file_path):
         raise FileNotFoundError(f"File not found: {file_path}")
@@ -28,7 +28,7 @@ def load_local_jsonl(file_path: str) -> List[Dict[str, Any]]:
     return records
 
 
-def load_hf_dataset(dataset_name: str, split: str = "train", limit: Optional[int] = None) -> List[Dict[str, Any]]:
+def load_hf_dataset(dataset_name: str, split: str = "train", limit: int | None = None) -> list[dict[str, Any]]:
     """Load records from Hugging Face datasets."""
     try:
         from datasets import load_dataset
@@ -47,12 +47,11 @@ def load_hf_dataset(dataset_name: str, split: str = "train", limit: Optional[int
         return []
 
 
-def save_raw_dataset(records: List[Dict[str, Any]], output_path: str):
+def save_raw_dataset(records: list[dict[str, Any]], output_path: str):
     """Save records to target JSONL file."""
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
     with open(output_path, "w", encoding="utf-8") as f:
-        for record in records:
-            f.write(json.dumps(record, ensure_ascii=False) + "\n")
+        f.writelines(json.dumps(record, ensure_ascii=False) + "\n" for record in records)
     logger.info(f"Saved {len(records)} raw records to {output_path}")
 
 

@@ -6,12 +6,12 @@ Supports:
 2. Distributed Redis-backed rate limiting when REDIS_URL is configured.
 """
 
+import asyncio
+import logging
 import os
 import time
-import asyncio
-from typing import Dict, List, Tuple
+
 from fastapi import HTTPException, status
-import logging
 
 logger = logging.getLogger(__name__)
 
@@ -22,10 +22,10 @@ class SlidingWindowRateLimiter:
         self.burst = burst_limit
         self.window_seconds = 60.0
         self.redis = redis_client
-        self._local_history: Dict[str, List[float]] = {}
+        self._local_history: dict[str, list[float]] = {}
         self._lock = asyncio.Lock()
 
-    async def check_rate_limit(self, client_id: str) -> Tuple[bool, int, int]:
+    async def check_rate_limit(self, client_id: str) -> tuple[bool, int, int]:
         """
         Checks if request from client_id is allowed.
         Returns: (allowed: bool, remaining: int, reset_seconds: int)
@@ -82,7 +82,7 @@ rate_limiter = SlidingWindowRateLimiter(
 )
 
 
-async def enforce_rate_limit(client_id: str) -> Dict[str, str]:
+async def enforce_rate_limit(client_id: str) -> dict[str, str]:
     """FastAPI dependency to enforce rate limit and return headers."""
     if not _enabled:
         return {}

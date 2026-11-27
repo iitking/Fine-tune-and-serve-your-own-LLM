@@ -4,11 +4,11 @@ Aligns fine-tuned models on chosen vs. rejected response pairs.
 Directly optimizes implicit reward without separate reward model training.
 """
 
-import os
-import json
 import argparse
+import json
 import logging
-from typing import Dict, Any
+import os
+
 import yaml
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -34,7 +34,7 @@ def train_dpo(config_path: str, dry_run: bool = False):
     try:
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
-        from trl import DPOTrainer, DPOConfig
+        from trl import DPOConfig, DPOTrainer
         has_dpo_libs = True
     except ImportError as e:
         logger.warning(f"DPO dependencies not found in current environment: {e}")

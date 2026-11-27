@@ -1,0 +1,16 @@
+line-length = 120
+
+[lint]
+select = ["E", "F", "I", "UP"]
+ignore = [
+    "E501",     # line too long — not enforced
+    "BLE001",   # broad exception catch — intentional fallbacks
+    "S110",     # try-except-pass — intentional in judge scoring
+    "ASYNC230", # blocking open in async — acceptable for feedback file
+    "UP007",    # X | Y union syntax — keep Optional for clarity
+    "UP015",    # unnecessary mode arg in open() — explicit is fine
+]
+
+[lint.per-file-ignores]
+"src/train/*.py" = ["F401"]   # optional heavy deps imported inside try blocks
+"src/eval/*.py"  = ["F401", "S110"]

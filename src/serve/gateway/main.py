@@ -10,35 +10,32 @@ Built on FastAPI. Provides:
 - Upstream health probes (/health)
 """
 
+import json
+import logging
 import os
 import time
-import json
 import uuid
-import httpx
-from typing import Optional, AsyncGenerator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request, Response, Depends, HTTPException, status
-from fastapi.responses import JSONResponse, StreamingResponse
-from fastapi.middleware.cors import CORSMiddleware
-from prometheus_client import Counter, Histogram, generate_latest, CONTENT_TYPE_LATEST
+import httpx
 import uvicorn
-import logging
+from fastapi import Depends, FastAPI, HTTPException, Request, Response, status
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse, StreamingResponse
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 
+from src.serve.gateway.auth import get_api_key, key_manager, require_admin_key
+from src.serve.gateway.cache import compute_cache_key, response_cache
 from src.serve.gateway.models import (
-    ChatCompletionRequest,
-    ChatCompletionResponse,
-    CompletionRequest,
-    CompletionResponse,
-    ModelListResponse,
-    ModelCard,
-    FeedbackRequest,
     ApiKeyCreateRequest,
-    HealthResponse
+    ChatCompletionRequest,
+    FeedbackRequest,
+    HealthResponse,
+    ModelCard,
+    ModelListResponse,
 )
-from src.serve.gateway.auth import get_api_key, require_admin_key, key_manager
 from src.serve.gateway.rate_limit import enforce_rate_limit
-from src.serve.gateway.cache import response_cache, compute_cache_key
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger("api-gateway")
@@ -71,7 +68,7 @@ METRIC_COMPLETION_TOKENS = Counter("llm_completion_tokens_total", "Total complet
 METRIC_CACHE_HITS = Counter("llm_cache_hits_total", "Total cache hits")
 METRIC_CACHE_MISSES = Counter("llm_cache_misses_total", "Total cache misses")
 
-http_client: Optional[httpx.AsyncClient] = None
+http_client: httpx.AsyncClient | None = None
 
 
 @asynccontextmanager
@@ -183,7 +180,7 @@ async def chat_completions(
         METRIC_REQUESTS_TOTAL.labels(model=model_name, endpoint="chat", status="502").inc()
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"Inference engine unreachable at {UPSTREAM_URL}: {str(e)}"
+            detail=f"Inference engine unreachable at {UPSTREAM_URL}: {e!s}"
         )
 
     duration = time.perf_counter() - start_time

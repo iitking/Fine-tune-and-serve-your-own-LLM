@@ -8,19 +8,18 @@ Measures:
 4. Throughput (tokens/sec) and Time-To-First-Token (TTFT)
 """
 
-import os
-import re
-import json
-import time
 import argparse
+import json
 import logging
-from typing import List, Dict, Any, Tuple
+import os
+import time
+from typing import Any
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
 
 
-def compute_json_metrics(predicted_str: str, ground_truth_str: str) -> Dict[str, float]:
+def compute_json_metrics(predicted_str: str, ground_truth_str: str) -> dict[str, float]:
     """Computes JSON parsing validity and key-value alignment metrics."""
     metrics = {
         "valid_json": 0.0,
@@ -34,8 +33,7 @@ def compute_json_metrics(predicted_str: str, ground_truth_str: str) -> Dict[str,
         cleaned = cleaned[7:]
     elif cleaned.startswith("```"):
         cleaned = cleaned[3:]
-    if cleaned.endswith("```"):
-        cleaned = cleaned[:-3]
+    cleaned = cleaned.removesuffix("```")
     cleaned = cleaned.strip()
 
     try:
@@ -67,7 +65,7 @@ def evaluate_test_set(
     test_file: str,
     predict_fn,
     max_samples: int = 100
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Runs prediction function across test set and aggregates metrics."""
     if not os.path.exists(test_file):
         raise FileNotFoundError(f"Test file not found: {test_file}")

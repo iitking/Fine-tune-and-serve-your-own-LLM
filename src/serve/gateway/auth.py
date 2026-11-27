@@ -3,10 +3,10 @@ Authentication and Authorization Module
 Validates Bearer API keys and manages key metadata and role permissions.
 """
 
-import os
-from typing import Optional, Dict, Set
-from fastapi import Header, HTTPException, status
 import logging
+import os
+
+from fastapi import Header, HTTPException, status
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +22,7 @@ class KeyManager:
     def __init__(self):
         self.auth_enabled = os.getenv("AUTH_ENABLED", "true").lower() in ("true", "1", "yes")
         self.admin_key = DEFAULT_ADMIN_KEY
-        self.keys: Dict[str, Dict] = dict(DEFAULT_KEYS)
+        self.keys: dict[str, dict] = dict(DEFAULT_KEYS)
 
         # Parse extra comma-separated keys from env
         env_keys = os.getenv("VALID_API_KEYS", "")
@@ -55,7 +55,7 @@ class KeyManager:
 key_manager = KeyManager()
 
 
-async def get_api_key(authorization: Optional[str] = Header(None)) -> str:
+async def get_api_key(authorization: str | None = Header(None)) -> str:
     """Dependency for checking client authorization."""
     if not key_manager.auth_enabled:
         return "anonymous"
@@ -86,7 +86,7 @@ async def get_api_key(authorization: Optional[str] = Header(None)) -> str:
     return token
 
 
-async def require_admin_key(authorization: Optional[str] = Header(None)) -> str:
+async def require_admin_key(authorization: str | None = Header(None)) -> str:
     """Dependency for administrative endpoints."""
     token = await get_api_key(authorization)
     if not key_manager.verify_admin(token):

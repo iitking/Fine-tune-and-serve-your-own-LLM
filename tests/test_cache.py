@@ -3,7 +3,7 @@ Unit Tests for Response Cache
 """
 
 import time
-import pytest
+
 from src.serve.gateway.cache import ResponseCache, compute_cache_key
 
 

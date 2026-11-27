@@ -11,13 +11,14 @@ Splits data into train (80%), validation (10%), and test (10%),
 and runs strict leakage verification.
 """
 
-import os
-import json
-import random
-import hashlib
 import argparse
+import hashlib
+import json
 import logging
-from typing import List, Dict, Any, Tuple
+import os
+import random
+from typing import Any
+
 import yaml
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -30,7 +31,7 @@ SYSTEM_PROMPT = (
 )
 
 
-def format_record_to_chatml(record: Dict[str, Any], system_prompt: str = SYSTEM_PROMPT) -> Dict[str, Any]:
+def format_record_to_chatml(record: dict[str, Any], system_prompt: str = SYSTEM_PROMPT) -> dict[str, Any]:
     """Converts instruction, input, and output into standard OpenAI messages schema."""
     user_content = record.get("instruction", "").strip()
     inp = record.get("input", "").strip()
@@ -50,12 +51,12 @@ def format_record_to_chatml(record: Dict[str, Any], system_prompt: str = SYSTEM_
 
 
 def split_and_verify_leakage(
-    records: List[Dict[str, Any]],
+    records: list[dict[str, Any]],
     train_ratio: float = 0.80,
     val_ratio: float = 0.10,
     test_ratio: float = 0.10,
     seed: int = 42
-) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], List[Dict[str, Any]]]:
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     """Splits records and asserts zero test set data leakage into training/validation sets."""
     rnd = random.Random(seed)
     shuffled = list(records)
@@ -131,8 +132,7 @@ def process_and_save_splits(
     for fname, data in splits.items():
         out_path = os.path.join(output_dir, fname)
         with open(out_path, "w", encoding="utf-8") as f:
-            for item in data:
-                f.write(json.dumps(item, ensure_ascii=False) + "\n")
+            f.writelines(json.dumps(item, ensure_ascii=False) + "\n" for item in data)
         logger.info(f"Saved {len(data)} items to {out_path}")
 
     # Also prepare DPO pair split if available
@@ -145,8 +145,7 @@ def process_and_save_splits(
                 if line.strip():
                     dpo_records.append(json.loads(line))
         with open(dpo_out, "w", encoding="utf-8") as f:
-            for item in dpo_records:
-                f.write(json.dumps(item, ensure_ascii=False) + "\n")
+            f.writelines(json.dumps(item, ensure_ascii=False) + "\n" for item in dpo_records)
         logger.info(f"Saved {len(dpo_records)} DPO preference pairs to {dpo_out}")
 
 

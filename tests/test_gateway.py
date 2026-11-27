@@ -3,9 +3,9 @@ Integration Tests for FastAPI Gateway
 """
 
 import pytest
-from httpx import AsyncClient, ASGITransport
+from httpx import ASGITransport, AsyncClient
+
 from src.serve.gateway.main import app
-from src.serve.gateway.auth import key_manager
 
 API_KEY = "sk-prod-supersecretkey123"
 ADMIN_KEY = "adm-masterkey999"

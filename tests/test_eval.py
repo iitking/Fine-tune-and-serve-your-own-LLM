@@ -3,9 +3,11 @@ Unit Tests for Benchmark and LLM-Judge Evaluation
 """
 
 import json
+
 import pytest
+
+from src.eval.llm_judge import judge_heuristic, run_pairwise_comparison
 from src.eval.run_benchmarks import compute_json_metrics
-from src.eval.llm_judge import run_pairwise_comparison, judge_heuristic
 
 
 def test_compute_json_metrics():

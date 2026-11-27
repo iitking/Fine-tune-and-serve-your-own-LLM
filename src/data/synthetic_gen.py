@@ -4,12 +4,13 @@ Generates high-quality instruction-response pairs (SFT) and preference pairs (DP
 using a Teacher LLM (OpenAI/compatible API) or a high-quality offline rule/template engine.
 """
 
-import os
-import json
-import random
 import argparse
+import json
 import logging
-from typing import List, Dict, Any, Optional
+import os
+import random
+from typing import Any
+
 import yaml
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -74,7 +75,7 @@ CAUSES = ["database lock contention", "GPU VRAM spike", "expired JWT signature",
 MERCHANTS = ["Amazon Cloud", "OpenAI Inc", "Stripe Billing", "GitHub Enterprise", "Datadog", "RunPod GPU"]
 
 
-def generate_synthetic_record_offline(idx: int) -> Dict[str, Any]:
+def generate_synthetic_record_offline(idx: int) -> dict[str, Any]:
     """Generates a structured, synthetically varied instruction-response pair."""
     domain = random.choice(DOMAINS)
     cat = domain["category"]
@@ -127,7 +128,7 @@ def generate_synthetic_record_offline(idx: int) -> Dict[str, Any]:
     }
 
 
-def generate_dpo_pair(sft_record: Dict[str, Any]) -> Dict[str, Any]:
+def generate_dpo_pair(sft_record: dict[str, Any]) -> dict[str, Any]:
     """
     Creates a preference pair (prompt, chosen, rejected) for DPO alignment.
     Chosen: Correct, valid, clean JSON with exact schema.
@@ -171,14 +172,12 @@ def run_synthetic_pipeline(num_samples: int, output_dir: str):
         dpo_records.append(generate_dpo_pair(rec))
 
     with open(sft_output, "w", encoding="utf-8") as f:
-        for r in sft_records:
-            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+        f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in sft_records)
 
     with open(dpo_output, "w", encoding="utf-8") as f:
-        for r in dpo_records:
-            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+        f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in dpo_records)
 
-    logger.info(f"Synthetic generation complete:")
+    logger.info("Synthetic generation complete:")
     logger.info(f" -> SFT: {sft_output} ({len(sft_records)} samples)")
     logger.info(f" -> DPO: {dpo_output} ({len(dpo_records)} preference pairs)")
 

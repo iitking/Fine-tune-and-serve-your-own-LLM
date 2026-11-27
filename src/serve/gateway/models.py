@@ -3,28 +3,28 @@ OpenAI-Compatible Pydantic Data Models
 Defines request and response schemas matching the official OpenAI API v1 specification.
 """
 
-from typing import List, Dict, Any, Optional, Union
-from pydantic import BaseModel, Field
 import time
+
+from pydantic import BaseModel, Field
 
 
 class ChatMessage(BaseModel):
     role: str = Field(..., description="Role of the author: system, user, assistant, or tool")
     content: str = Field(..., description="The message content")
-    name: Optional[str] = None
+    name: str | None = None
 
 
 class ChatCompletionRequest(BaseModel):
     model: str = Field(default="my-llm", description="ID of the model to use")
-    messages: List[ChatMessage] = Field(..., description="A list of messages comprising the conversation so far")
-    temperature: Optional[float] = Field(default=0.7, ge=0.0, le=2.0)
-    top_p: Optional[float] = Field(default=1.0, ge=0.0, le=1.0)
-    n: Optional[int] = Field(default=1, ge=1)
-    stream: Optional[bool] = Field(default=False, description="If true, stream SSE chunks")
-    max_tokens: Optional[int] = Field(default=512, description="Maximum number of tokens to generate")
-    presence_penalty: Optional[float] = Field(default=0.0)
-    frequency_penalty: Optional[float] = Field(default=0.0)
-    user: Optional[str] = None
+    messages: list[ChatMessage] = Field(..., description="A list of messages comprising the conversation so far")
+    temperature: float | None = Field(default=0.7, ge=0.0, le=2.0)
+    top_p: float | None = Field(default=1.0, ge=0.0, le=1.0)
+    n: int | None = Field(default=1, ge=1)
+    stream: bool | None = Field(default=False, description="If true, stream SSE chunks")
+    max_tokens: int | None = Field(default=512, description="Maximum number of tokens to generate")
+    presence_penalty: float | None = Field(default=0.0)
+    frequency_penalty: float | None = Field(default=0.0)
+    user: str | None = None
 
 
 class UsageInfo(BaseModel):
@@ -36,7 +36,7 @@ class UsageInfo(BaseModel):
 class ChatCompletionResponseChoice(BaseModel):
     index: int = 0
     message: ChatMessage
-    finish_reason: Optional[str] = "stop"
+    finish_reason: str | None = "stop"
 
 
 class ChatCompletionResponse(BaseModel):
@@ -44,19 +44,19 @@ class ChatCompletionResponse(BaseModel):
     object: str = "chat.completion"
     created: int = Field(default_factory=lambda: int(time.time()))
     model: str
-    choices: List[ChatCompletionResponseChoice]
+    choices: list[ChatCompletionResponseChoice]
     usage: UsageInfo
 
 
 class ChatCompletionChunkDelta(BaseModel):
-    role: Optional[str] = None
-    content: Optional[str] = None
+    role: str | None = None
+    content: str | None = None
 
 
 class ChatCompletionChunkChoice(BaseModel):
     index: int = 0
     delta: ChatCompletionChunkDelta
-    finish_reason: Optional[str] = None
+    finish_reason: str | None = None
 
 
 class ChatCompletionChunk(BaseModel):
@@ -64,21 +64,21 @@ class ChatCompletionChunk(BaseModel):
     object: str = "chat.completion.chunk"
     created: int = Field(default_factory=lambda: int(time.time()))
     model: str
-    choices: List[ChatCompletionChunkChoice]
+    choices: list[ChatCompletionChunkChoice]
 
 
 class CompletionRequest(BaseModel):
     model: str = "my-llm"
-    prompt: Union[str, List[str]]
-    max_tokens: Optional[int] = 256
-    temperature: Optional[float] = 0.7
-    stream: Optional[bool] = False
+    prompt: str | list[str]
+    max_tokens: int | None = 256
+    temperature: float | None = 0.7
+    stream: bool | None = False
 
 
 class CompletionChoice(BaseModel):
     index: int = 0
     text: str
-    finish_reason: Optional[str] = "stop"
+    finish_reason: str | None = "stop"
 
 
 class CompletionResponse(BaseModel):
@@ -86,7 +86,7 @@ class CompletionResponse(BaseModel):
     object: str = "text_completion"
     created: int = Field(default_factory=lambda: int(time.time()))
     model: str
-    choices: List[CompletionChoice]
+    choices: list[CompletionChoice]
     usage: UsageInfo
 
 
@@ -99,22 +99,22 @@ class ModelCard(BaseModel):
 
 class ModelListResponse(BaseModel):
     object: str = "list"
-    data: List[ModelCard]
+    data: list[ModelCard]
 
 
 class FeedbackRequest(BaseModel):
     request_id: str = Field(..., description="ID of the completed chat request")
-    prompt: Optional[str] = None
-    response: Optional[str] = None
+    prompt: str | None = None
+    response: str | None = None
     rating: int = Field(..., description="+1 for helpful/accurate, -1 for inaccurate/bad")
-    tags: Optional[List[str]] = Field(default_factory=list)
-    comment: Optional[str] = None
+    tags: list[str] | None = Field(default_factory=list)
+    comment: str | None = None
 
 
 class ApiKeyCreateRequest(BaseModel):
     label: str
     tier: str = Field(default="standard", description="standard or premium")
-    rate_limit_per_minute: Optional[int] = 60
+    rate_limit_per_minute: int | None = 60
 
 
 class HealthResponse(BaseModel):
