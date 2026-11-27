@@ -3,12 +3,13 @@
 [![CI/CD Pipeline](https://github.com/iitking/Fine-tune-and-serve-your-own-LLM/actions/workflows/ci.yml/badge.svg)](https://github.com/iitking/Fine-tune-and-serve-your-own-LLM/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
+[![Stars](https://img.shields.io/github/stars/iitking/Fine-tune-and-serve-your-own-LLM?style=flat&color=yellow)](https://github.com/iitking/Fine-tune-and-serve-your-own-LLM/stargazers)
 
 An end-to-end pipeline for fine-tuning an open-source LLM on custom data, aligning it with DPO, quantizing it, and serving it behind an OpenAI-compatible API — all runnable locally without a GPU.
 
 ---
 
-## What This Does
+## Overview
 
 Starting from a base model (Qwen2.5-3B), this project:
 
@@ -151,6 +152,12 @@ print(resp.choices[0].message.content)
 - [`dpo.py`](src/train/dpo.py) — DPO with `beta=0.1`; loads chosen/rejected pairs from `data/processed/dpo_pairs.jsonl`
 - [`merge_adapter.py`](src/train/merge_adapter.py) — merges LoRA weights back into base model for standalone vLLM/Ollama deployment
 
+### Evaluation (`src/eval/`)
+
+- [`run_benchmarks.py`](src/eval/run_benchmarks.py) — computes JSON validity, schema key accuracy, field F1, and generation throughput on the held-out test split
+- [`llm_judge.py`](src/eval/llm_judge.py) — position-swap debiased LLM-as-a-Judge: runs each comparison twice with candidate order swapped to eliminate positional bias
+- [`compare_models.py`](src/eval/compare_models.py) — aggregates metrics across base / SFT / DPO / AWQ variants into a comparison report
+
 ### API Gateway (`src/serve/gateway/`)
 
 - [`main.py`](src/serve/gateway/main.py) — FastAPI app reverse-proxying to vLLM; supports both streaming (SSE) and non-streaming; exposes `/metrics` for Prometheus
@@ -175,6 +182,13 @@ pytest -v tests/
 ```
 
 20 tests covering data pipeline (dedup, leakage), rate limiter, cache, gateway auth, and end-to-end streaming through the mock engine.
+
+For load testing:
+
+```bash
+# Spin up gateway first (make mock && make serve), then:
+locust -f loadtest/locustfile.py --host=http://localhost:8080
+```
 
 ---
 
