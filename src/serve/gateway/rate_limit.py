@@ -25,11 +25,13 @@ class SlidingWindowRateLimiter:
         self._local_history: dict[str, list[float]] = {}
         self._lock = asyncio.Lock()
 
-    async def check_rate_limit(self, client_id: str) -> tuple[bool, int, int]:
+    async def check_rate_limit(self, client_id: str, rpm_override: int | None = None) -> tuple[bool, int, int]:
         """
         Checks if request from client_id is allowed.
         Returns: (allowed: bool, remaining: int, reset_seconds: int)
         """
+        effective_rpm = rpm_override if rpm_override is not None else self.rpm
+        limit_total = effective_rpm + self.burst
         now = time.time()
         cutoff = now - self.window_seconds
 
@@ -45,8 +47,8 @@ class SlidingWindowRateLimiter:
                 results = pipeline.execute()
 
                 count = results[2]
-                allowed = count <= (self.rpm + self.burst)
-                remaining = max(0, (self.rpm + self.burst) - count)
+                allowed = count <= limit_total
+                remaining = max(0, limit_total - count)
                 reset_seconds = int(self.window_seconds)
                 return allowed, remaining, reset_seconds
             except Exception as e:
@@ -58,7 +60,7 @@ class SlidingWindowRateLimiter:
             # Evict timestamps older than 60 seconds
             timestamps = [t for t in timestamps if t > cutoff]
 
-            if len(timestamps) >= (self.rpm + self.burst):
+            if len(timestamps) >= limit_total:
                 oldest = timestamps[0]
                 reset_seconds = max(1, int(oldest + self.window_seconds - now))
                 self._local_history[client_id] = timestamps
@@ -66,7 +68,7 @@ class SlidingWindowRateLimiter:
 
             timestamps.append(now)
             self._local_history[client_id] = timestamps
-            remaining = (self.rpm + self.burst) - len(timestamps)
+            remaining = limit_total - len(timestamps)
             reset_seconds = int(self.window_seconds)
             return True, remaining, reset_seconds
 
@@ -82,14 +84,15 @@ rate_limiter = SlidingWindowRateLimiter(
 )
 
 
-async def enforce_rate_limit(client_id: str) -> dict[str, str]:
+async def enforce_rate_limit(client_id: str, rpm_override: int | None = None) -> dict[str, str]:
     """FastAPI dependency to enforce rate limit and return headers."""
     if not _enabled:
         return {}
 
-    allowed, remaining, reset_sec = await rate_limiter.check_rate_limit(client_id)
+    effective_rpm = rpm_override if rpm_override is not None else _default_rpm
+    allowed, remaining, reset_sec = await rate_limiter.check_rate_limit(client_id, rpm_override=rpm_override)
     headers = {
-        "X-RateLimit-Limit": str(_default_rpm + _default_burst),
+        "X-RateLimit-Limit": str(effective_rpm + _default_burst),
         "X-RateLimit-Remaining": str(remaining),
         "X-RateLimit-Reset": str(reset_sec)
     }

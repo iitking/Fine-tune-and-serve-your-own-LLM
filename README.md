@@ -126,7 +126,7 @@ print(resp.choices[0].message.content)
 │   ├── eval/           # run_benchmarks, llm_judge, compare_models
 │   ├── quantize/       # to_awq.py, to_gguf.sh
 │   └── serve/
-│       ├── gateway/    # FastAPI app: auth, rate_limit, cache, main
+│       ├── gateway/    # FastAPI app: auth, guardrails, rate_limit, cache, main
 │       ├── mock_engine.py
 │       └── vllm_server.sh
 ├── configs/            # data.yaml, sft_qlora.yaml, dpo.yaml, serve.yaml
@@ -163,8 +163,9 @@ print(resp.choices[0].message.content)
 ### API Gateway (`src/serve/gateway/`)
 
 - [`main.py`](src/serve/gateway/main.py) — FastAPI app reverse-proxying to vLLM; supports both streaming (SSE) and non-streaming; exposes `/metrics` for Prometheus
+- [`guardrails.py`](src/serve/gateway/guardrails.py) — input/output safety checks: prompt injection blocking, input length budget, and sensitive PII/secret redaction
 - [`auth.py`](src/serve/gateway/auth.py) — Bearer token validation; tiered keys (standard/premium/admin); `/admin/keys` endpoint
-- [`rate_limit.py`](src/serve/gateway/rate_limit.py) — sliding window token bucket; works in-memory or against Redis
+- [`rate_limit.py`](src/serve/gateway/rate_limit.py) — sliding window token bucket with per-key limits; works in-memory or against Redis
 - [`cache.py`](src/serve/gateway/cache.py) — SHA-256 of prompt → cached response; falls back gracefully if Redis is unavailable
 
 ### Docker Compose
@@ -183,7 +184,7 @@ Starts: vLLM `:8000` → gateway `:8080` → Redis `:6379` → Prometheus `:9090
 pytest -v tests/
 ```
 
-20 tests covering data pipeline (dedup, leakage), rate limiter, cache, gateway auth, and end-to-end streaming through the mock engine.
+27 tests covering data pipeline (dedup, leakage), guardrails (prompt injection, PII redaction), rate limiter, cache, gateway auth, and end-to-end streaming through the mock engine.
 
 For load testing:
 

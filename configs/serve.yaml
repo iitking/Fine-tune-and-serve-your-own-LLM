@@ -28,6 +28,13 @@ cache:
   ttl_seconds: 3600 # 1 hour TTL
   max_entries: 10000
 
+guardrails:
+  enabled: true
+  block_prompt_injection: true
+  redact_pii: true
+  max_input_chars: 32000
+  blocked_keywords: []
+
 redis:
   url: "redis://localhost:6379/0"
   enabled: false # set true to use Redis for rate limiting and cache

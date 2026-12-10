@@ -27,6 +27,7 @@ from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_
 
 from src.serve.gateway.auth import get_api_key, key_manager, require_admin_key
 from src.serve.gateway.cache import compute_cache_key, response_cache
+from src.serve.gateway.guardrails import guardrail_engine
 from src.serve.gateway.models import (
     ApiKeyCreateRequest,
     ChatCompletionRequest,
@@ -67,6 +68,11 @@ METRIC_PROMPT_TOKENS = Counter("llm_prompt_tokens_total", "Total prompt tokens c
 METRIC_COMPLETION_TOKENS = Counter("llm_completion_tokens_total", "Total completion tokens generated", ["model"])
 METRIC_CACHE_HITS = Counter("llm_cache_hits_total", "Total cache hits")
 METRIC_CACHE_MISSES = Counter("llm_cache_misses_total", "Total cache misses")
+METRIC_GUARDRAIL_TRIGGERS = Counter(
+    "llm_guardrail_triggers_total",
+    "Total guardrail policy triggers",
+    ["stage", "rule", "action"]
+)
 
 http_client: httpx.AsyncClient | None = None
 
@@ -145,10 +151,36 @@ async def chat_completions(
     start_time = time.perf_counter()
     model_name = req_body.model or SERVED_MODEL
 
-    # 1. Enforce Rate Limiting
-    rate_headers = await enforce_rate_limit(api_key)
+    # 1. Enforce Rate Limiting (per-key tier limit)
+    rpm_limit = key_manager.get_rate_limit(api_key)
+    rate_headers = await enforce_rate_limit(api_key, rpm_override=rpm_limit)
 
-    # 2. Check Cache (for non-streaming requests)
+    # 2. Input Guardrails (prompt injection, length, PII/secret redaction)
+    input_guard = guardrail_engine.check_input(req_body.messages)
+    if not input_guard.allowed:
+        METRIC_GUARDRAIL_TRIGGERS.labels(
+            stage="input",
+            rule=input_guard.rule or "unknown",
+            action=input_guard.action,
+        ).inc()
+        METRIC_REQUESTS_TOTAL.labels(model=model_name, endpoint="chat", status="400_guardrail").inc()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "message": input_guard.reason,
+                "type": "guardrail_violation",
+                "code": input_guard.rule,
+            },
+            headers=rate_headers,
+        )
+
+    if input_guard.action == "redacted":
+        for rule in input_guard.triggered_rules:
+            METRIC_GUARDRAIL_TRIGGERS.labels(stage="input", rule=rule, action="redacted").inc()
+
+    guardrail_status = "REDACTED" if input_guard.action == "redacted" else "PASS"
+
+    # 3. Check Cache (for non-streaming requests)
     if not req_body.stream:
         cache_key = compute_cache_key(model_name, req_body.messages, req_body.temperature or 0.7, req_body.max_tokens or 512)
         cached_resp = response_cache.get(cache_key)
@@ -159,15 +191,16 @@ async def chat_completions(
             for k, v in rate_headers.items():
                 response.headers[k] = v
             response.headers["X-Cache"] = "HIT"
+            response.headers["X-Guardrails"] = guardrail_status
             return response
 
     METRIC_CACHE_MISSES.inc()
 
-    # 3. Handle Streaming (SSE)
+    # 4. Handle Streaming (SSE)
     if req_body.stream:
-        return await handle_streaming_chat(req_body, model_name, start_time, rate_headers)
+        return await handle_streaming_chat(req_body, model_name, start_time, rate_headers, guardrail_status)
 
-    # 4. Handle Non-Streaming Request via Upstream Engine
+    # 5. Handle Non-Streaming Request via Upstream Engine
     try:
         assert http_client is not None
         upstream_resp = await http_client.post(
@@ -192,6 +225,13 @@ async def chat_completions(
 
     resp_data = upstream_resp.json()
 
+    # 6. Output Guardrails (scrub any leaked secrets/PII in model output)
+    output_guard = guardrail_engine.check_output(resp_data)
+    if output_guard.action == "redacted":
+        guardrail_status = "REDACTED"
+        for rule in output_guard.triggered_rules:
+            METRIC_GUARDRAIL_TRIGGERS.labels(stage="output", rule=rule, action="redacted").inc()
+
     # Track token metrics
     usage = resp_data.get("usage", {})
     METRIC_PROMPT_TOKENS.labels(model=model_name).inc(usage.get("prompt_tokens", 0))
@@ -205,6 +245,7 @@ async def chat_completions(
     for k, v in rate_headers.items():
         response.headers[k] = v
     response.headers["X-Cache"] = "MISS"
+    response.headers["X-Guardrails"] = guardrail_status
     return response
 
 
@@ -212,7 +253,8 @@ async def handle_streaming_chat(
     req_body: ChatCompletionRequest,
     model_name: str,
     start_time: float,
-    rate_headers: dict
+    rate_headers: dict,
+    guardrail_status: str = "PASS",
 ) -> StreamingResponse:
     """Streams Server-Sent Events from upstream while recording TTFT."""
     assert http_client is not None
@@ -240,6 +282,7 @@ async def handle_streaming_chat(
 
     headers = dict(rate_headers)
     headers["X-Accel-Buffering"] = "no"
+    headers["X-Guardrails"] = guardrail_status
     return StreamingResponse(stream_generator(), media_type="text/event-stream", headers=headers)
 
 

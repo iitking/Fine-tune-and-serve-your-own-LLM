@@ -51,6 +51,11 @@ class KeyManager:
             return "admin"
         return self.keys.get(api_key, {}).get("tier", "standard")
 
+    def get_rate_limit(self, api_key: str, default_rpm: int = 60) -> int:
+        if api_key == self.admin_key:
+            return max(default_rpm, 300)
+        return int(self.keys.get(api_key, {}).get("rate_limit", default_rpm))
+
 
 key_manager = KeyManager()
 

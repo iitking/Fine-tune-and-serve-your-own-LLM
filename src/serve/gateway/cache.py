@@ -37,13 +37,22 @@ def compute_cache_key(model: str, messages: list, temperature: float, max_tokens
 
 
 class ResponseCache:
-    def __init__(self, ttl_seconds: int = 3600, max_entries: int = 10000, redis_client=None):
+    def __init__(
+        self,
+        ttl_seconds: int = 3600,
+        max_entries: int = 10000,
+        redis_client=None,
+        enabled: bool = True,
+    ):
         self.ttl = ttl_seconds
         self.max_entries = max_entries
         self.redis = redis_client
+        self.enabled = enabled
         self._memory_cache: dict[str, tuple[float, dict[str, Any]]] = {}
 
     def get(self, cache_key: str) -> dict[str, Any] | None:
+        if not self.enabled:
+            return None
         now = time.time()
 
         # Check Redis if available
@@ -65,6 +74,8 @@ class ResponseCache:
         return None
 
     def set(self, cache_key: str, response_data: dict[str, Any]):
+        if not self.enabled:
+            return
         now = time.time()
 
         # Set Redis
@@ -86,5 +97,6 @@ class ResponseCache:
 
 _cache_enabled = os.getenv("CACHE_ENABLED", "true").lower() in ("true", "1", "yes")
 _ttl = int(os.getenv("CACHE_TTL_SECONDS", "3600"))
+_max_entries = int(os.getenv("CACHE_MAX_ENTRIES", "10000"))
 
-response_cache = ResponseCache(ttl_seconds=_ttl)
+response_cache = ResponseCache(ttl_seconds=_ttl, max_entries=_max_entries, enabled=_cache_enabled)
